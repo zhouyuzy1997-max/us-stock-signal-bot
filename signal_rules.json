@@ -1,0 +1,17 @@
+{
+  "vote_threshold": 3,
+  "rsi_window": 14,
+  "ema_short": 50,
+  "ema_long": 200,
+  "bollinger_window": 20,
+  "bollinger_std": 2,
+  "stoch_window": 14,
+  "stoch_smooth": 3,
+  "leto": {
+    "vixy_jump_pct": 10,
+    "vixy_surge_pct": 20,
+    "leader_pullback_pct": 15,
+    "overheat_rsi": 75
+  },
+  "_note": "方法论阈值为保守默认值，跑起来后可调。vixy_jump_pct=VIXY单日涨幅警惕线，vixy_surge_pct=该上保险线，leader_pullback_pct=龙头回撤加仓区，overheat_rsi=过热RSI。"
+}

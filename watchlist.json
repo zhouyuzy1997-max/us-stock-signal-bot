@@ -1,0 +1,13 @@
+{
+  "groups": {
+    "MAG7": ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"],
+    "AI芯片算力": ["AMD", "AVGO", "TSM", "ASML"],
+    "AI存储内存": ["MU", "STX", "WDC"],
+    "AI基建电力": ["VRT", "VST", "CEG", "NRG", "SMCI"],
+    "大盘对冲": ["QQQ", "SPY", "VIXY"],
+    "加密货币": ["BTC/USD", "ETH/USD"]
+  },
+  "leaders": ["NVDA", "TSLA", "MSFT", "AVGO", "TSM"],
+  "vix_proxy": "VIXY",
+  "_note": "VIXY 是追踪 VIX 的 ETF（Twelve Data 免费档不给 VIX 指数本身）。用它代理恐慌情绪。"
+}
