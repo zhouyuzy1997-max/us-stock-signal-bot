@@ -1,113 +1,113 @@
-# 美股信号复盘机器人 (US Stock Signal Bot)
+# US Stock Signal Bot
 
-一个每天定时运行的美股复盘工具：拉行情数据 → 用 5 个技术指标投票算买卖信号 → 抓当日真实财经新闻 → 交给 Claude 做**分析师级别的深度解读** → 自动发到你的 Slack 频道。
+**English | [简体中文](README.zh-CN.md)**
 
-它的定位是「辅助决策的美股晨报 / 盘中速报」，**不是自动交易，不构成投资建议**。
+A scheduled US-stock briefing tool: pull market data → compute buy/sell signals via a 5-indicator vote → fetch real financial news → have **Claude write analyst-grade commentary** → auto-post to your Slack channel.
 
-## 它长什么样
+It's meant as a decision-support "morning brief / intraday recap" — **not automated trading, and not investment advice**.
 
-每天你会在 Slack 收到一份结构化报告，包含：
+## What you get
 
-- 🚦 **信号总览**：哪些票买入 / 卖出 / 观望
-- ⚠️ **策略提醒**：加仓区、对冲时机等（基于你自己的方法论）
-- 📈 **重点个股解读**：每只有信号的票配一句"结论 + 人话解读 + 判断"
-- 🌐 **热点解读**：3-5 条与信号最相关的真实新闻，**每条带可点原文链接**
-- 🔎 **跨信号矛盾分析**：指出指标之间、指标与新闻之间的矛盾并给出倾向判断
-- 📋 **完整信号表**
+Every day a structured report lands in Slack:
 
-## 工作原理
+- 🚦 **Signal overview** — which tickers are buy / sell / hold
+- ⚠️ **Strategy alerts** — add-on zones, hedging timing, etc. (based on your own methodology)
+- 📈 **Per-ticker commentary** — each ticker with a signal gets "conclusion + plain-language read + judgment"
+- 🌐 **News read** — 3-5 stories most relevant to today's signals, **each with a clickable source link**
+- 🔎 **Cross-signal contradiction analysis** — flags conflicts between indicators, or between indicators and news, and gives a leaning
+- 📋 **Full signal table**
+
+👉 See a full example at [docs/sample-report.md](docs/sample-report.md).
+
+## How it works
 
 ```
-定时器（launchd / cron）
-      ↓ 每天到点触发
-run_brief.sh  ── 叫醒 Claude Code（命令行版）
+Scheduler (launchd / cron)
+      ↓ fires on schedule each day
+run_brief.sh  ── wakes up Claude Code (CLI)
       ↓
-1. fetch_and_analyze.py   拉行情 + 算 5 指标投票信号 → reports/report_*.json
-2. fetch_news.py          抓每只重点股 + 宏观主题的真实新闻 → reports/news_*.json
-3. Claude 读这两份数据 + 联网补充 → 按 run_report.md 的要求写成分析报告
-4. send_slack.py          以 bot 身份发到你的 Slack 频道
+1. fetch_and_analyze.py   pull prices + compute 5-indicator vote → reports/report_*.json
+2. fetch_news.py          fetch real news per ticker + macro topics → reports/news_*.json
+3. Claude reads both + augments online → writes the analysis per run_report.md
+4. send_slack.py          posts to your Slack channel as a bot
 ```
 
-**信号是怎么算的**：5 个技术指标各投一票（50 日均线、200 日均线、布林带、RSI、随机指标），
-≥3 票看多=买入，≥3 票看空=卖出，否则观望。再叠加资金流（MFI+OBV）和恐慌指标（VIX 代理 ETF）。
+**How signals are computed**: five technical indicators each cast a vote (50-day MA, 200-day MA, Bollinger Bands, RSI, Stochastic). ≥3 bullish votes = buy, ≥3 bearish = sell, otherwise hold. Money flow (MFI + OBV) and a fear gauge (VIX-proxy ETF) are layered on top.
 
-**分析为什么好**：报告的深度解读交给 Claude 完成，`run_report.md` 里写明了"要当分析师而非信号翻译机"的要求，
-并有"只讲真实数据、不编造"的底线约束。用越强的模型效果越好。
+**Why the analysis is good**: the deep commentary is done by Claude. `run_report.md` instructs it to act as an analyst rather than a signal translator, with a hard "only real data, never fabricate" guardrail. The stronger the model, the better the output.
 
-## 需要准备什么
+## Prerequisites
 
-| 项 | 说明 | 费用 |
+| Item | Purpose | Cost |
 |---|---|---|
-| Python 3 | 跑数据脚本 | 免费 |
-| [Twelve Data](https://twelvedata.com) API key | 行情数据源 | 有免费档 |
-| Slack App + Bot Token | 发报告到 Slack | 免费 |
-| [Claude Code](https://claude.com/claude-code) | 命令行版 Claude，负责分析写报告 | 按用量 |
+| Python 3 | Runs the data scripts | Free |
+| [Twelve Data](https://twelvedata.com) API key | Market data source | Free tier available |
+| Slack App + Bot Token | Posts reports to Slack | Free |
+| [Claude Code](https://claude.com/claude-code) | CLI Claude — does the analysis and writing | Usage-based |
 
-## 快速上手
+## Quick start
 
 ```bash
-# 1. 克隆项目
-git clone <你的仓库地址>
+# 1. Clone
+git clone <your-repo-url>
 cd us-stock-signal-bot
 
-# 2. 安装 Python 依赖
+# 2. Install Python deps
 pip install -r requirements.txt
 
-# 3. 配置密钥：复制模板，填入你自己的 key
+# 3. Configure secrets: copy the template, fill in your own keys
 cp .env.example .env
-# 然后用编辑器打开 .env，填 3 个值（见文件内注释）
+# then open .env and fill in the 3 values (see inline comments)
 
-# 4. 先手动跑一次数据脚本，确认能拿到数据
+# 4. Run the data scripts once to confirm data comes through
 python3 fetch_and_analyze.py
 python3 fetch_news.py
 
-# 5. 让 Claude Code 跑完整流程（需已安装并登录 Claude Code）
-bash run_brief.sh 盘后
+# 5. Run the full pipeline via Claude Code (must be installed and logged in)
+bash run_brief.sh 盘后    # "盘后" = post-close recap
 ```
 
-跑通后，用系统定时器每天自动触发（下面「定时运行」一节）。
+Once it works, schedule it to run daily (see "Scheduling" below).
 
-## 配置
+## Configuration
 
-- **改监控名单**：编辑 [`watchlist.json`](watchlist.json)，按板块增删股票代码。
-- **改信号阈值**：编辑 [`signal_rules.json`](signal_rules.json)，调均线周期、投票门槛、方法论阈值等。
-- **改分析口径**：编辑 [`run_report.md`](run_report.md)，这是给 Claude 的"运行手册"，报告的风格和深度都由它决定。
+- **Change the watchlist**: edit [`watchlist.json`](watchlist.json) — add/remove tickers by sector.
+- **Change signal thresholds**: edit [`signal_rules.json`](signal_rules.json) — MA periods, vote threshold, methodology thresholds.
+- **Change the analysis style**: edit [`run_report.md`](run_report.md) — this is Claude's "runbook"; report tone and depth are governed here.
 
-## 定时运行
+## Scheduling
 
-**macOS（launchd）**：写一个 `.plist` 放到 `~/Library/LaunchAgents/`，用 `StartCalendarInterval` 设时间，
-调用 `run_brief.sh`。⚠️ macOS 隐私保护：若脚本放在 `Documents/Desktop/Downloads` 会被拦
-（报 `Operation not permitted`），把脚本放到不受保护的目录（如 `~/.local/`），脚本内部再 cd 进项目。
+**macOS (launchd)**: put a `.plist` in `~/Library/LaunchAgents/`, use `StartCalendarInterval` to set the time, and call `run_brief.sh`. ⚠️ macOS privacy protection: a script under `Documents/Desktop/Downloads` gets blocked (`Operation not permitted`) — place the script in an unprotected dir (e.g. `~/.local/`) and have it `cd` into the project.
 
-**Linux（cron）**：
+**Linux (cron)**:
 ```
-0 11 * * 1-5  /path/to/run_brief.sh 盘后    # 周一到周五 11:00 跑盘后复盘
+0 11 * * 1-5  /path/to/run_brief.sh 盘后    # Mon–Fri 11:00, post-close recap
 ```
 
-## 目录结构
+## Project layout
 
 ```
-fetch_and_analyze.py   拉行情 + 算 5 指标信号（纯逻辑，可测试）
-fetch_news.py          抓真实财经新闻（Yahoo Finance / Google News RSS，免费无需 key）
-send_slack.py          发消息到 Slack
-test_analyze.py        单元测试（pytest）
-signal_rules.json      信号阈值配置
-watchlist.json         监控股票名单
-run_report.md          给 Claude 的运行手册（分析要求、报告格式）
-run_brief.sh           定时任务入口脚本
-.env.example           配置模板（复制成 .env 填自己的值）
+fetch_and_analyze.py   pull prices + compute 5-indicator signals (pure logic, testable)
+fetch_news.py          fetch real financial news (Yahoo Finance / Google News RSS, free, no key)
+send_slack.py          post messages to Slack
+test_analyze.py        unit tests (pytest)
+signal_rules.json      signal threshold config
+watchlist.json         watchlist of tickers
+run_report.md          Claude's runbook (analysis requirements, report format)
+run_brief.sh           scheduled-task entry script
+.env.example           config template (copy to .env, fill your own values)
 ```
 
-## 运行测试
+## Run the tests
 
 ```bash
 python3 -m pytest test_analyze.py -q
 ```
 
-## 免责声明
+## Disclaimer
 
-本项目仅用于技术学习和辅助信息整理，**所有输出不构成任何投资建议**。据此操作的盈亏风险由使用者自行承担。数据来源第三方，不保证准确、及时或完整。
+This project is for technical learning and information aggregation only. **All output is not investment advice.** You bear all risk of any decisions made based on it. Data comes from third parties and is not guaranteed to be accurate, timely, or complete.
 
 ## License
 
-MIT
+[MIT](LICENSE)
